@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gourmet Lunch | 프리미엄 급식 정보</title>
+    <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- SheetJS for Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #8b5cf6;
+            --accent-glow: rgba(139, 92, 246, 0.5);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --input-bg: rgba(0, 0, 0, 0.2);
+            --danger-color: #ef4444;
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .background-gradient {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, #4c1d95 0%, #1e1b4b 30%, #0f172a 70%);
+            z-index: -1;
+            animation: pulseGradient 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulseGradient {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 520px;
+            padding: 0 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: all 0.5s ease;
+        }
+
+        /* Header */
+        .app-header {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .logo {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.05em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 300;
+        }
+
+        /* Nav Tabs */
+        .nav-tabs {
+            display: flex;
+            background: var(--glass-bg);
+            border-radius: 16px;
+            padding: 0.3rem;
+            border: 1px solid var(--glass-border);
+            overflow-x: auto;
+            /* allow scroll on small screens */
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.6rem 0.4rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Views */
+        .view-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .view-content.hidden {
+            display: none;
+        }
+
+        /* Common Components */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 1rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Search Section */
+        .search-section .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 0.5rem 1rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 20px var(--accent-glow);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1rem;
+            padding: 0.8rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        #searchBtn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        #searchBtn:hover {
+            color: var(--accent-color);
+        }
+
+        /* Results */
+        .school-item {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .school-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .school-name {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 0.2rem;
+        }
+
+        .school-address {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Menu */
+        .date-picker {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            padding: 0.4rem 0.6rem;
+            border-radius: 8px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .menu-list {
+            list-style: none;
+            line-height: 1.6;
+            font-size: 1.05rem;
+        }
+
+        .menu-list li::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .allergy-alerts {
+            margin-top: 1.5rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .allergy-alerts h3 {
+            color: var(--danger-color);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-list li {
+            color: #fca5a5;
+            font-size: 0.9rem;
+            list-style: none;
+            margin-bottom: 0.3rem;
+        }
+
+        /* Settings */
+        .excel-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .student-list-container {
+            max-height: 60vh;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+
+        .student-row {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .student-num {
+            width: 2.5rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .student-name-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .student-name-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .allergy-summary-btn {
+            padding: 0.5rem;
+            background: rgba(139, 92, 246, 0.1);
+            color: #a78bfa;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .allergy-summary-btn.has-allergy {
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        /* Dinner Recommendations */
+        .analysis-text {
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        .recommendation-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .dinner-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            animation: fadeIn 0.5s;
+        }
+
+        .dinner-item h4 {
+            color: #fcd34d;
+            margin-bottom: 0.3rem;
+        }
+
+        .dinner-item p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Wheel */
+        .wheel-container {
+            text-align: center;
+        }
+
+        .wheel-controls {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .radio-group label {
+            margin: 0 0.5rem;
+            cursor: pointer;
+        }
+
+        .group-control input {
+            width: 50px;
+            padding: 0.3rem;
+            margin-left: 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            color: white;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+            color: #ef4444;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        .wheel-result {
+            margin-top: 1rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fcd34d;
+            height: 2rem;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            width: 90%;
+            max-width: 400px;
+            background: #1e293b;
+        }
+
+        .modal h3 {
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .allergy-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            max-height: 40vh;
+            overflow-y: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        .allergy-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .allergy-checkbox input {
+            accent-color: var(--accent-color);
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .secondary-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+        }
+
+        .primary-btn {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        /* Utilities */
+        .hidden {
+            display: none !important;
+        }
+
+        .loading .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background-gradient"></div>
+    <main class="app-container">
+        <header class="app-header">
+            <h1 class="logo">Gourmet Lunch</h1>
+            <p class="subtitle">오늘의 미식, 학교에서 만나다</p>
+        </header>
+
+        <nav class="nav-tabs">
+            <button id="tabSearch" class="tab-btn active">급식 검색</button>
+            <button id="tabDinner" class="tab-btn">저녁 추천</button>
+            <button id="tabWheel" class="tab-btn">순서 정하기</button>
+            <button id="tabSettings" class="tab-btn">학생 관리</button>
+        </nav>
+
+        <!-- 1. Search View -->
+        <div id="viewSearch" class="view-content active">
+            <section class="search-section">
+                <div class="input-group">
+                    <input type="text" id="schoolNameInput" placeholder="학교 이름을 입력하세요 (예: 서울고등학교)" autocomplete="off">
+                    <button id="searchBtn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <section id="resultsSection" class="results-section hidden">
+                <!-- Results -->
+            </section>
+
+            <section id="menuSection" class="menu-section hidden">
+                <div class="menu-card glass-panel">
+                    <div class="card-header">
+                        <h2 id="selectedSchoolName">학교 이름</h2>
+                        <input type="date" id="dateInput" class="date-picker">
+                    </div>
+                    <div class="card-body">
+                        <div class="menu-content">
+                            <h3>점심 메뉴</h3>
+                            <ul id="menuList" class="menu-list"></ul>
+                        </div>
+
+                        <div id="allergyAlerts" class="allergy-alerts hidden">
+                            <h3>⚠️ 알러지 주의</h3>
+                            <ul id="alertList" class="alert-list"></ul>
+                        </div>
+
+                        <div class="nutrition-info">
+                            <span id="calories">0 Kcal</span>
+                        </div>
+                    </div>
+                    <button id="backBtn" class="back-btn">다른 학교 검색하기</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 2. Settings View (Student Management) -->
+        <div id="viewSettings" class="view-content hidden">
+            <section class="settings-card glass-panel">
+                <div class="card-header">
+                    <h2>학생 관리</h2>
+                    <div class="excel-actions">
+                        <button id="downloadTemplateBtn" class="icon-btn" title="엑셀 양식 다운로드">
+                            💾 양식
+                        </button>
+                        <input type="file" id="excelUploadInput" accept=".xlsx, .xls" hidden>
+                        <button id="uploadExcelBtn" class="icon-btn" title="엑셀 업로드">
+                            📂 업로드
+                        </button>
+                    </div>
+                </div>
+                <div class="student-list-container">
+                    <div id="studentList" class="student-list"></div>
+                </div>
+                <button id="saveStudentsBtn" class="action-btn">저장하기</button>
+            </section>
+        </div>
+
+        <!-- 3. Dinner Recommendation View -->
+        <div id="viewDinner" class="view-content hidden">
+            <section class="glass-panel">
+                <div class="card-header">
+                    <h2>오늘의 저녁 추천</h2>
+                </div>
+                <div class="dinner-analysis">
+                    <p class="analysis-text" id="nutrientAnalysis">
+                        먼저 '급식 검색' 탭에서 오늘의 학교 급식을 조회해주세요.
+                    </p>
+                    <div id="recommendationList" class="recommendation-list hidden">
+                        <!-- Recommendations -->
+                    </div>
+                    <button id="refreshDinnerBtn" class="secondary-btn hidden">다른 메뉴 추천받기</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 4. Wheel View -->
+        <div id="viewWheel" class="view-content hidden">
+            <section class="glass-panel wheel-container">
+                <div class="card-header">
+                    <h2>급식 순서 돌림판</h2>
+                </div>
+                <div class="wheel-controls">
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="wheelMode" value="gender" checked> 남/여
+                        </label>
+                        <label>
+                            <input type="radio" name="wheelMode" value="group"> 모둠별
+                        </label>
+                    </div>
+                    <div id="groupCountControl" class="group-control hidden">
+                        <span>모둠 수: </span>
+                        <input type="number" id="groupCount" value="6" min="2" max="12">
+                    </div>
+                </div>
+
+                <div class="canvas-wrapper">
+                    <canvas id="wheelCanvas" width="300" height="300"></canvas>
+                    <div class="wheel-pointer">▼</div>
+                </div>
+
+                <button id="spinBtn" class="action-btn spin-btn">돌리기!</button>
+                <div id="wheelResult" class="wheel-result"></div>
+            </section>
+        </div>
+
+        <div id="loadingIndicator" class="loading hidden">
+            <div class="spinner"></div>
+        </div>
+
+        <div id="errorMessage" class="error-message hidden"></div>
+
+        <!-- Allergy Modal -->
+        <div id="allergyModal" class="modal hidden">
+            <div class="modal-content glass-panel">
+                <h3>알러지 선택</h3>
+                <p id="modalStudentName" class="modal-subtitle">학생 이름</p>
+                <div id="allergyChecklist" class="allergy-grid"></div>
+                <div class="modal-actions">
+                    <button id="closeModalBtn" class="secondary-btn">취소</button>
+                    <button id="confirmAllergyBtn" class="primary-btn">확인</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const API_KEY = 'b337fff3f7a344579f45e8a21409f58f';
+        const BASE_URL = 'https://open.neis.go.kr/hub';
+
+        const ALLERGENS = {
+            1: '난류', 2: '우유', 3: '메밀', 4: '땅콩', 5: '대두',
+            6: '밀', 7: '고등어', 8: '게', 9: '새우', 10: '돼지고기',
+            11: '복숭아', 12: '토마토', 13: '아황산염', 14: '호두', 15: '닭고기',
+            16: '쇠고기', 17: '오징어', 18: '조개류', 19: '잣'
+        };
+
+        /* --- DOM Elements --- */
+        const schoolNameInput = document.getElementById('schoolNameInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultsSection = document.getElementById('resultsSection');
+        const menuSection = document.getElementById('menuSection');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const backBtn = document.getElementById('backBtn');
+        const dateInput = document.getElementById('dateInput');
+        const allergyAlerts = document.getElementById('allergyAlerts');
+        const alertList = document.getElementById('alertList');
+
+        // Tabs
+        const tabs = {
+            search: document.getElementById('tabSearch'),
+            dinner: document.getElementById('tabDinner'),
+            wheel: document.getElementById('tabWheel'),
+            settings: document.getElementById('tabSettings')
+        };
+        const views = {
+            search: document.getElementById('viewSearch'),
+            dinner: document.getElementById('viewDinner'),
+            wheel: document.getElementById('viewWheel'),
+            settings: document.getElementById('viewSettings')
+        };
+
+        // Settings
+        const studentListContainer = document.getElementById('studentList');
+        const saveStudentsBtn = document.getElementById('saveStudentsBtn');
+        const allergyModal = document.getElementById('allergyModal');
+        const modalStudentName = document.getElementById('modalStudentName');
+        const allergyChecklist = document.getElementById('allergyChecklist');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const confirmAllergyBtn = document.getElementById('confirmAllergyBtn');
+        const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+        const uploadExcelBtn = document.getElementById('uploadExcelBtn');
+        const excelUploadInput = document.getElementById('excelUploadInput');
+
+        // Dinner
+        const nutrientAnalysis = document.getElementById('nutrientAnalysis');
+        const recommendationList = document.getElementById('recommendationList');
+        const refreshDinnerBtn = document.getElementById('refreshDinnerBtn');
+
+        // Wheel
+        const wheelCanvas = document.getElementById('wheelCanvas');
+        const spinBtn = document.getElementById('spinBtn');
+        const wheelResult = document.getElementById('wheelResult');
+        const wheelModeRadios = document.getElementsByName('wheelMode');
+        const groupCountControl = document.getElementById('groupCountControl');
+        const groupCountInput = document.getElementById('groupCount');
+
+
+        /* --- State --- */
+        let currentSchool = null;
+        let currentMealData = null; // Store fetched lunch data for dinner analysis
+        let students = [];
+        let editingStudentId = null;
+        let wheelContext = wheelCanvas.getContext('2d');
+        let wheelRotation = 0;
+        let isSpinning = false;
+
+
+        /* --- Initialization --- */
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Date Init
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            dateInput.value = `${year}-${month}-${day}`;
+
+            // 2. Load LocalStorage
+            loadStudents();
+            loadSavedSchool(); // Feature 1: Default School
+
+            // 3. Render Initial Support
+            renderStudentList();
+
+            // 4. Attach Event Listeners
+            setupEventListeners();
+
+            // Draw initial wheel
+            drawWheel();
+        });
+
+        function setupEventListeners() {
+            schoolNameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSearch(); });
+            searchBtn.addEventListener('click', handleSearch);
+            backBtn.addEventListener('click', resetView);
+            dateInput.addEventListener('change', handleDateChange);
+
+            // Tabs
+            Object.keys(tabs).forEach(key => {
+                tabs[key].addEventListener('click', () => switchTab(key));
+            });
+
+            // Settings
+            saveStudentsBtn.addEventListener('click', saveStudents);
+            closeModalBtn.addEventListener('click', closeModal);
+            confirmAllergyBtn.addEventListener('click', confirmAllergySelection);
+            downloadTemplateBtn.addEventListener('click', downloadExcelTemplate);
+            uploadExcelBtn.addEventListener('click', () => excelUploadInput.click());
+            excelUploadInput.addEventListener('change', handleExcelUpload);
+
+            // Dinner
+            refreshDinnerBtn.addEventListener('click', analyzeAndRecommendDinner);
+
+            // Wheel
+            spinBtn.addEventListener('click', spinWheel);
+            wheelModeRadios.forEach(radio => radio.addEventListener('change', () => {
+                if (radio.value === 'group') groupCountControl.classList.remove('hidden');
+                else groupCountControl.classList.add('hidden');
+                drawWheel();
+            }));
+            groupCountInput.addEventListener('change', drawWheel);
+        }
+
+
+        /* --- Feature 1: Default School Search --- */
+        function loadSavedSchool() {
+            const saved = localStorage.getItem('defaultSchool');
+            if (saved) {
+                currentSchool = JSON.parse(saved);
+                // Auto-load menu for today
+                selectSchool(currentSchool, false);
+            } else {
+                schoolNameInput.focus();
+            }
+        }
+
+        function saveCurrentSchool(school) {
+            localStorage.setItem('defaultSchool', JSON.stringify(school));
+        }
+
+
+        /* --- Tab Logic --- */
+        function switchTab(tabName) {
+            // Reset active states
+            Object.values(tabs).forEach(t => t.classList.remove('active'));
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+
+            // Set new active
+            tabs[tabName].classList.add('active');
+            views[tabName].classList.remove('hidden');
+
+            if (tabName === 'dinner') {
+                analyzeAndRecommendDinner();
+            } else if (tabName === 'wheel') {
+                drawWheel();
+            }
+        }
+
+
+        /* --- Search & Menu Logic --- */
+        async function handleSearch() {
+            const query = schoolNameInput.value.trim();
+            if (!query) return;
+
+            showLoading(true);
+            hideError();
+            resultsSection.innerHTML = '';
+            resultsSection.classList.add('hidden');
+            menuSection.classList.add('hidden');
+            currentSchool = null;
+
+            try {
+                const data = await fetchSchoolInfo(query);
+                renderSearchResults(data);
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function fetchSchoolInfo(schoolName) {
+            const url = `${BASE_URL}/schoolInfo?KEY=${API_KEY}&Type=json&pIndex=1&pSize=50&SCHUL_NM=${encodeURIComponent(schoolName)}`;
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.RESULT?.CODE === 'INFO-200') throw new Error('검색된 학교가 없습니다.');
+                if (data.schoolInfo?.[1]?.row) return data.schoolInfo[1].row;
+                throw new Error('학교 정보 오류');
+            } catch (e) {
+                console.error(e);
+                throw new Error('네트워크 오류');
+            }
+        }
+
+        function renderSearchResults(schools) {
+            resultsSection.classList.remove('hidden');
+            schools.forEach((school, index) => {
+                const el = document.createElement('div');
+                el.className = 'school-item';
+                el.innerHTML = `<span class="school-name">${school.SCHUL_NM}</span><span class="school-address">${school.ORG_RDNMA}</span>`;
+                el.onclick = () => selectSchool(school, true);
+                resultsSection.appendChild(el);
+            });
+        }
+
+        async function selectSchool(school, shouldSave) {
+            currentSchool = school;
+            if (shouldSave) saveCurrentSchool(school);
+
+            resultsSection.classList.add('hidden');
+            await loadMenuForCurrentDate();
+        }
+
+        async function handleDateChange() {
+            if (currentSchool) await loadMenuForCurrentDate();
+        }
+
+        async function loadMenuForCurrentDate() {
+            if (!currentSchool) return;
+
+            showLoading(true);
+            hideError();
+            allergyAlerts.classList.add('hidden');
+
+            try {
+                const dateStr = dateInput.value.replace(/-/g, '');
+                const mealData = await fetchMealInfo(currentSchool.ATPT_OFCDC_SC_CODE, currentSchool.SD_SCHUL_CODE, dateStr);
+                currentMealData = mealData; // Save for Dinner Rec
+                renderMenu(currentSchool, mealData);
+            } catch (error) {
+                renderMenu(currentSchool, null);
+                showError('데이터 로드 실패');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function fetchMealInfo(officeCode, schoolCode, date) {
+            const url = `${BASE_URL}/mealServiceDietInfo?KEY=${API_KEY}&Type=json&pIndex=1&pSize=1&ATPT_OFCDC_SC_CODE=${officeCode}&SD_SCHUL_CODE=${schoolCode}&MLSV_YMD=${date}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.mealServiceDietInfo?.[1]?.row) return data.mealServiceDietInfo[1].row[0];
+            return null;
+        }
+
+        function renderMenu(school, mealData) {
+            menuSection.classList.remove('hidden');
+            document.getElementById('selectedSchoolName').textContent = school.SCHUL_NM;
+
+            const menuList = document.getElementById('menuList');
+            const calories = document.getElementById('calories');
+            menuList.innerHTML = '';
+            alertList.innerHTML = '';
+
+            const detectedAlerts = [];
+
+            if (mealData) {
+                const rawMenu = mealData.DDISH_NM;
+                const items = rawMenu.split('<br/>');
+
+                items.forEach(item => {
+                    const cleanItemName = item.replace(/\([0-9\.]+\)/g, '').replace(/\*/g, '').trim();
+                    if (!cleanItemName) return;
+
+                    const li = document.createElement('li');
+                    li.textContent = cleanItemName;
+                    menuList.appendChild(li);
+
+                    // Allergy Logic
+                    const matches = item.match(/[0-9.]+/g);
+                    if (matches) {
+                        const itemAllergens = new Set();
+                        matches.forEach(m => m.split('.').forEach(code => {
+                            const num = parseInt(code);
+                            if (!isNaN(num)) itemAllergens.add(num);
+                        }));
+                        checkStudentAllergies(cleanItemName, itemAllergens, detectedAlerts);
+                    }
+                });
+
+                calories.textContent = mealData.CAL_INFO || '';
+
+                if (detectedAlerts.length > 0) {
+                    allergyAlerts.classList.remove('hidden');
+                    detectedAlerts.forEach(alert => {
+                        const li = document.createElement('li');
+                        li.innerHTML = `• <b>${alert.student}</b>(${alert.studentId}번): ${alert.menu} <span style="font-size:0.8em">(${alert.allergen})</span>`;
+                        alertList.appendChild(li);
+                    });
+                }
+            } else {
+                menuList.innerHTML = '<li>급식 정보가 없습니다.</li>';
+                calories.textContent = '';
+            }
+        }
+
+        function checkStudentAllergies(menuName, itemAllergens, alertsArray) {
+            students.forEach(student => {
+                if (!student.name || student.allergies.length === 0) return;
+                const risk = student.allergies.filter(a => itemAllergens.has(a));
+                if (risk.length > 0) {
+                    alertsArray.push({
+                        student: student.name,
+                        studentId: student.id,
+                        menu: menuName,
+                        allergen: risk.map(code => ALLERGENS[code]).join(', ')
+                    });
+                }
+            });
+        }
+
+
+        /* --- Feature 2: Excel Import/Export --- */
+        function downloadExcelTemplate() {
+            const ws_data = [
+                ["번호", "이름"],
+                [1, "김철수"],
+                [2, "이영희"],
+                [3, "홍길동"]
+            ];
+            for (let i = 4; i <= 30; i++) ws_data.push([i, ""]);
+
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "학생명단");
+            XLSX.writeFile(wb, "학생명단_양식.xlsx");
+        }
+
+        function handleExcelUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                // Parse: Skip header row 0
+                // Expecting [Number, Name]
+                let uploadedCount = 0;
+
+                for (let i = 1; i < jsonData.length; i++) {
+                    const row = jsonData[i];
+                    const num = parseInt(row[0]);
+                    const name = row[1] ? String(row[1]).trim() : "";
+
+                    if (!isNaN(num) && num >= 1 && num <= 30) {
+                        const targetStudent = students.find(s => s.id === num);
+                        if (targetStudent) {
+                            targetStudent.name = name;
+                            uploadedCount++;
+                        }
+                    }
+                }
+
+                saveStudents();
+                renderStudentList();
+                alert(`${uploadedCount}명의 학생 이름이 업데이트 되었습니다.`);
+            };
+            reader.readAsArrayBuffer(file);
+            // Reset input
+            excelUploadInput.value = '';
+        }
+
+
+        /* --- Feature 3: Dinner Recommendations --- */
+        const DINNER_DATABASE = {
+            'protein': [
+                { name: '두부 스테이크', desc: '점심에 단백질이 부족했어요. 소이 단백질이 풍부한 두부 스테이크 어떠세요?' },
+                { name: '닭가슴살 샐러드', desc: '가벼우면서도 단백질을 꽉 채운 닭가슴살 샐러드를 추천합니다.' },
+                { name: '소고기 미역국', desc: '성장기 필수! 소고기와 미역으로 영양을 보충하세요.' },
+                { name: '생선구이 (고등어/삼치)', desc: '오메가3와 양질의 단백질이 풍부한 생선구이가 좋습니다.' },
+                { name: '계란말이와 콩밥', desc: '가정에서 쉽게 할 수 있는 완전식품 계란 요리를 추천해요.' }
+            ],
+            'calcium': [
+                { name: '멸치볶음 주먹밥', desc: '점심에 칼슘이 부족해 보여요. 뼈 튼튼 멸치 주먹밥!' },
+                { name: '치즈 오븐 파스타', desc: '아이들이 좋아하는 치즈를 듬뿍 넣어 칼슘을 챙겨주세요.' },
+                { name: '우유 카레라이스', desc: '물 대신 우유를 넣어 더 부드럽고 영양가 높은 카레입니다.' },
+                { name: '요거트 과일 샐러드', desc: '가벼운 저녁을 원한다면 유산균과 칼슘이 풍부한 요거트 볼!' },
+                { name: '시금치 된장국', desc: '비타민과 칼슘이 풍부한 시금치로 영양 균형을 맞춰보세요.' }
+            ],
+            'balanced': [
+                { name: '버섯 불고기 전골', desc: '오늘 점심은 균형이 잡혔네요. 저녁은 따뜻한 전골 요리 추천!' },
+                { name: '비빔밥', desc: '냉장고 속 나물들로 비타민과 섬유질을 챙길 수 있는 비빔밥.' },
+                { name: '해물 순두부찌개', desc: '얼큰하고 부드러운 순두부로 하루를 마무리해보세요.' },
+                { name: '오리고기 무쌈', desc: '불포화지방산이 풍부한 오리고기로 건강한 저녁 되세요.' },
+                { name: '호박죽과 물김치', desc: '속이 편안해지는 가벼운 저녁 메뉴를 추천합니다.' }
+            ]
+        };
+
+        function analyzeAndRecommendDinner() {
+            recommendationList.innerHTML = '';
+
+            if (!currentMealData) {
+                nutrientAnalysis.textContent = "😅 먼저 [급식 검색] 탭에서 오늘의 학교 급식을 조회해주세요!";
+                refreshDinnerBtn.classList.add('hidden');
+                recommendationList.classList.add('hidden');
+                return;
+            }
+
+            refreshDinnerBtn.classList.remove('hidden');
+            recommendationList.classList.remove('hidden');
+
+            // Simple Parse Logic for 'NTR_I' (Nutrition Info)
+            // Format usually: "탄수화물(g) : 20.5<br/>단백질(g) : 10.2..."
+            const ntrStr = currentMealData.NTR_I || "";
+
+            // Default to balanced
+            let type = 'balanced';
+            let analysisText = "오늘 급식은 영양 균형이 훌륭하네요! 저녁은 기호에 따라 골라보세요.";
+
+            // Simple heuristic: Extract protein and calcium
+            // Regex for "단백질(g) : NUMBER"
+            const proteinMatch = ntrStr.match(/단백질[^:]+:\s*([0-9.]+)/);
+            const calciumMatch = ntrStr.match(/칼슘[^:]+:\s*([0-9.]+)/);
+
+            const protein = proteinMatch ? parseFloat(proteinMatch[1]) : 0;
+            const calcium = calciumMatch ? parseFloat(calciumMatch[1]) : 0;
+
+            // Standard thresholds for logic (Arbitrary for demo)
+            if (protein < 25) {
+                type = 'protein';
+                analysisText = `오늘 급식은 단백질(${protein}g)이 조금 부족할 수 있어요. 저녁엔 튼튼한 근육을 위해 고단백 식단을 추천해요!`;
+            } else if (calcium < 200) {
+                type = 'calcium';
+                analysisText = `오늘 급식은 칼슘(${calcium}mg) 보충이 필요해 보여요. 뼈 건강을 위해 칼슘이 풍부한 저녁 어떠세요?`;
+            }
+
+            nutrientAnalysis.textContent = analysisText;
+
+            // Pick 5 items randomly or all if length <= 5
+            const pool = DINNER_DATABASE[type];
+            // Shuffle pool
+            const shuffled = [...pool].sort(() => 0.5 - Math.random());
+            const selected = shuffled.slice(0, 5);
+
+            selected.forEach((menu, idx) => {
+                const div = document.createElement('div');
+                div.className = 'dinner-item';
+                div.style.animationDelay = `${idx * 0.1}s`;
+                div.innerHTML = `<h4>🍽️ ${menu.name}</h4><p>${menu.desc}</p>`;
+                recommendationList.appendChild(div);
+            });
+        }
+
+
+        /* --- Feature 4: Wheel --- */
+        function drawWheel() {
+            if (!wheelContext) return;
+            const width = wheelCanvas.width;
+            const height = wheelCanvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = width / 2 - 10;
+
+            // Config
+            let labels = [];
+            const mode = document.querySelector('input[name="wheelMode"]:checked').value;
+
+            if (mode === 'gender') {
+                labels = ['여학생', '남학생'];
+            } else {
+                const count = parseInt(groupCountInput.value) || 6;
+                for (let i = 1; i <= count; i++) labels.push(`${i}모둠`);
+            }
+
+            const sliceAngle = (2 * Math.PI) / labels.length;
+            const colors = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#60a5fa', '#a78bfa', '#f472b6', '#e879f9'];
+
+            wheelContext.clearRect(0, 0, width, height);
+
+            wheelContext.save();
+            wheelContext.translate(centerX, centerY);
+            wheelContext.rotate(wheelRotation);
+
+            for (let i = 0; i < labels.length; i++) {
+                // Draw Slice
+                wheelContext.beginPath();
+                wheelContext.moveTo(0, 0);
+                wheelContext.arc(0, 0, radius, i * sliceAngle, (i + 1) * sliceAngle);
+                wheelContext.fillStyle = colors[i % colors.length];
+                wheelContext.fill();
+                wheelContext.stroke();
+
+                // Draw Text
+                wheelContext.save();
+                wheelContext.rotate((i + 0.5) * sliceAngle);
+                wheelContext.textAlign = 'right';
+                wheelContext.fillStyle = '#fff';
+                wheelContext.font = 'bold 16px Pretendard';
+                wheelContext.fillText(labels[i], radius - 20, 6);
+                wheelContext.restore();
+            }
+            wheelContext.restore();
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            wheelResult.textContent = '';
+
+            const duration = 3000; // 3 sec
+            const startObj = { val: wheelRotation };
+            const randomExtra = Math.random() * Math.PI * 2;
+            const targetRotation = wheelRotation + (Math.PI * 2 * 5) + randomExtra; // 5 spins + random
+
+            const startTime = performance.now();
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                // Ease out quadratic
+                const ease = 1 - Math.pow(1 - progress, 3);
+
+                wheelRotation = startObj.val + (targetRotation - startObj.val) * ease;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    determineResult(wheelRotation);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function determineResult(rotation) {
+            const mode = document.querySelector('input[name="wheelMode"]:checked').value;
+            let labels = [];
+            if (mode === 'gender') labels = ['여학생', '남학생'];
+            else {
+                const count = parseInt(groupCountInput.value) || 6;
+                for (let i = 1; i <= count; i++) labels.push(`${i}모둠`);
+            }
+
+            // Normalize rotation
+            const normalizedRotation = rotation % (Math.PI * 2);
+            // Which slice is at 270 degrees (top) ? OR:
+            // Our pointer is at top (270 deg or -90 deg/ 3PI/2).
+            // But canvas rotates CLOCKWISE.
+            // Actually, simple hack: 
+            // The pointer is at 12 o'clock. 
+            // Wheel rotated X radians.
+            // The angle at 12 o'clock relative to wheel start (0) is: (3*PI/2 - rotation)
+
+            const sliceAngle = (2 * Math.PI) / labels.length;
+            // Normalized angle relative to wheel 0
+            let effectiveAngle = (1.5 * Math.PI - normalizedRotation) % (2 * Math.PI);
+            if (effectiveAngle < 0) effectiveAngle += 2 * Math.PI;
+
+            const index = Math.floor(effectiveAngle / sliceAngle);
+            const winner = labels[index];
+
+            wheelResult.textContent = `🎉 ${winner} 먼저 먹으세요! 🎉`;
+
+            // Confetti effect (simple text)
+        }
+
+        /* --- Student Utils --- */
+        function loadStudents() {
+            const saved = localStorage.getItem('schoolStudents');
+            if (saved) {
+                students = JSON.parse(saved);
+            } else {
+                students = Array.from({ length: 30 }, (_, i) => ({
+                    id: i + 1,
+                    name: '',
+                    allergies: []
+                }));
+            }
+        }
+
+        function renderStudentList() {
+            studentListContainer.innerHTML = '';
+            students.forEach(student => {
+                const row = document.createElement('div');
+                row.className = 'student-row';
+                const allergyCount = student.allergies.length;
+                const btnClass = allergyCount > 0 ? 'allergy-summary-btn has-allergy' : 'allergy-summary-btn';
+                row.innerHTML = `
+                    <span class="student-num">${student.id}번</span>
+                    <input type="text" class="student-name-input" 
+                           value="${student.name}" data-id="${student.id}"
+                           onchange="updateStudentName(${student.id}, this.value)">
+                    <button class="${btnClass}" onclick="openAllergyModal(${student.id})">
+                        ${allergyCount > 0 ? allergyCount + '개 알러지' : '알러지 없음'}
+                    </button>
+                `;
+                studentListContainer.appendChild(row);
+            });
+        }
+        window.updateStudentName = (id, name) => {
+            const s = students.find(s => s.id === id);
+            if (s) s.name = name;
+        }
+        function saveStudents() {
+            localStorage.setItem('schoolStudents', JSON.stringify(students));
+            alert('저장되었습니다.');
+        }
+        window.openAllergyModal = function (id) {
+            editingStudentId = id;
+            const student = students.find(s => s.id === id);
+            modalStudentName.textContent = `${student.id}번 ${student.name}`;
+            allergyModal.classList.remove('hidden');
+            allergyChecklist.innerHTML = '';
+            Object.entries(ALLERGENS).forEach(([code, name]) => {
+                const label = document.createElement('label');
+                label.className = 'allergy-checkbox';
+                const checked = student.allergies.includes(parseInt(code)) ? 'checked' : '';
+                label.innerHTML = `<input type="checkbox" value="${code}" ${checked}> ${name}`;
+                allergyChecklist.appendChild(label);
+            });
+        }
+        function closeModal() { allergyModal.classList.add('hidden'); }
+        function confirmAllergySelection() {
+            if (!editingStudentId) return;
+            const boxes = allergyChecklist.querySelectorAll('input:checked');
+            const codes = Array.from(boxes).map(b => parseInt(b.value)).sort((a, b) => a - b);
+            const s = students.find(s => s.id === editingStudentId);
+            if (s) s.allergies = codes;
+            renderStudentList();
+            saveStudents();
+            closeModal();
+        }
+        function showLoading(show) { loadingIndicator.classList.toggle('hidden', !show); }
+        function showError(msg) { errorMessage.textContent = msg; errorMessage.classList.remove('hidden'); setTimeout(() => errorMessage.classList.add('hidden'), 3000); }
+        function hideError() { errorMessage.classList.add('hidden'); }
+        function resetView() {
+            menuSection.classList.add('hidden');
+            resultsSection.classList.add('hidden');
+            currentSchool = null;
+            schoolNameInput.value = '';
+            schoolNameInput.focus();
+        }
+    </script>
+</body>
+
+</html>
